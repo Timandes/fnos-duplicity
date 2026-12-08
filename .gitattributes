@@ -1,0 +1,2 @@
+# Preserve the exact upstream license bytes, including its trailing blank line.
+packages/cli/app/licenses/librsync-COPYING -whitespace

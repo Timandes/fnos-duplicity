@@ -1,0 +1,115 @@
+# Duplicity（飞牛 fnOS 命令行包）
+
+面向 x86-64 飞牛 fnOS 的第三方原生 FPK，提供 `duplicity` 命令，无网页界面和后台服务。应用版本为 **0.1.0**，打包的上游版本为 **duplicity 3.2.2**。
+
+效仿 [fnos-pbs-client-cli](https://github.com/Timandes/fnos-pbs-client-cli) 的 CLI 应用结构。duplicity 需要 Python 与本地库，因此本包将 CPython 3.11、GnuPG、运行库和常用后端的 Python 依赖放入应用私有目录。安装无需联网，不执行 APT、pip 或 DEB 维护脚本，不更改系统 Python、用户配置或系统 PATH。
+
+## 安装与使用
+
+在飞牛应用中心选择「手动安装」，导入签名后的 `cn.timandes.fnos.duplicity.fpk`。官方 `fnpack --nosign` 生成的包仅用于本地调试，不用于发布或分发。
+
+系统通过 `usr-local-linker.bin` 注册 `/usr/local/bin/duplicity`：
+
+```sh
+duplicity --version
+duplicity --help
+```
+
+也可以使用绝对路径：
+
+```sh
+/var/apps/cn.timandes.fnos.duplicity/target/bin/duplicity --version
+```
+
+命令以当前调用者身份运行，文件访问权限由该账户决定；安装应用不会自动授予读取所有共享目录的权限。任务调度、缓存目录和 GPG 密钥由使用者管理。默认缓存遵循 duplicity 原有规则，可用 `--archive-dir` 指定；包不会代替用户配置备份任务。
+
+已验证的加密方式是 duplicity 默认的口令收集与 GPG loopback。显式使用 `--use-agent` 且需要交互口令时，仍可能依赖用户已有 agent 或系统 pinentry；本包尚未为随包 pinentry-curses 提供私有加载入口。
+
+以下示例把测试目录备份到本地目录，然后恢复到一个不存在的目录。`--no-encryption` 表示明确不加密；省略该选项时遵循 duplicity 的 GPG 加密行为。
+
+```sh
+duplicity full --no-encryption /path/to/test-source file:///path/to/test-backups
+duplicity incremental --no-encryption /path/to/test-source file:///path/to/test-backups
+duplicity restore --no-encryption file:///path/to/test-backups /path/to/new-restore-directory
+duplicity verify --compare-data --no-encryption file:///path/to/test-backups /path/to/test-source
+```
+
+### 可选的 rclone 后端
+
+**FPK 不包含 rclone，manifest 也不声明 rclone 为强制依赖。** 使用 `file://` 等其他后端不需要 rclone。选择 `rclone://` 时，duplicity 调用当前进程 PATH 中的外部 `rclone`，并使用该用户的 rclone 配置。
+
+用户另行安装、配置 rclone 后，例如：
+
+```sh
+rclone config
+rclone lsf myremote:/backups
+duplicity /path/to/source rclone://myremote:/backups
+```
+
+如需其他配置文件，可以设置 `RCLONE_CONFIG=/path/to/rclone.conf`。没有安装 rclone 时，仅使用该后端的命令会失败并提示安装；duplicity 本体仍可使用。
+
+### 其他后端
+
+私有运行环境附带 boto3（S3）、paramiko（SFTP）以及 requests/requests-oauthlib（HTTP/WebDAV 等）的依赖。本地文件后端和外部 rclone 后端有集成测试。S3、SFTP 和真实云端服务尚未进行联机验收。
+
+并非所有上游可选后端都已附带依赖，例如 Azure、Dropbox、Google Drive、B2、OpenStack Swift、FTP/lftp 等不在本包承诺支持的范围内。不要向系统 Python 安装依赖来修复本包：它使用独立运行环境。完整用法参见 [duplicity 3.2.2 手册](https://duplicity.gitlab.io/stable/duplicity.1.html)。
+
+## 构建
+
+构建脚本只使用 Python 标准库，兼容 Python 3.9 及以上版本。可在 macOS 或 Linux 组装同一个 Linux x86-64 应用目录；运行检查需要 Linux。打包工具使用[飞牛官方 fnpack 1.3.4](https://developer.fnnas.com/docs/cli/fnpack/)。
+
+```sh
+# 联网准备固定版本的原始输入，所有文件均校验 SHA-256。
+python3 -m scripts.build_cli fetch --inputs inputs
+
+# 此后可离线组装；输出目录必须尚不存在。
+python3 -m scripts.build_cli stage --inputs inputs --destination dist/cli-stage
+
+# 用明确指定的官方 fnpack 生成本地调试包。
+python3 -m scripts.build_cli pack \
+  --stage dist/cli-stage --output dist/debug \
+  --fnpack /absolute/path/to/fnpack --nosign
+
+python3 -m scripts.build_cli verify \
+  --fpk dist/debug/cn.timandes.fnos.duplicity.fpk --stage dist/cli-stage
+```
+
+`upstream/runtime-amd64.lock.json` 记录 Debian 12 官方主仓库/安全更新、PyPI wheel 的准确版本、URL、SHA-256、大小和源码参考。Debian 包索引通过官方 HTTPS 获取，记录了索引的 SHA-256；本项目当前不执行 Debian 索引的 OpenPGP 验签，不把这些哈希描述为签名验证。下载失败或哈希不符即停止，不回退到其他版本或来源。锁定材料被上游移除时需要维护者显式更新锁文件。
+
+`upstream/fnpack.lock.json` 固定 macOS arm64、Linux amd64 官方工具。下载后应先核对其中的 SHA-256，再赋予执行权限。CI 自动执行这一过程；本机可按所在平台的锁文件记录下载。
+
+离线组装只解出 DEB 的数据归档，不执行其控制脚本。绝对符号链接会改成指向私有运行环境的相对链接。程序通过包内 ELF 加载器及 `--library-path` 加载其依赖，不向外部 rclone 等命令传递私有 `LD_LIBRARY_PATH`。Python 禁用当前目录模块搜索和用户 site-packages。`HOME`、`GNUPGHOME` 保持调用者设置；Python SSL/requests 默认使用随包 CA，可用 `SSL_CERT_FILE`/`REQUESTS_CA_BUNDLE` 指定。S3/botocore 有独立的 CA 选择机制，需要自定义时使用 `AWS_CA_BUNDLE`。
+
+### 签名
+
+取得飞牛官方开发者证书及匹配私钥后，在本机通过明确路径签名：
+
+```sh
+python3 -m scripts.build_cli pack \
+  --stage dist/cli-stage --output dist/signed \
+  --fnpack /absolute/path/to/fnpack \
+  --key /private/path/developer.key --cert /private/path/developer.crt
+```
+
+成功后得到 `.fpk` 和 `.fpk.sha256`。脚本回读包内文件、权限、链接、配置及 manifest 校验值；签名模式还检查官方签名记录存在。此结构检查不替代密码学验签和 fnOS 的安装校验。当前未配置或验证签名证书，也没有发布流程。
+
+## 验证与当前状态
+
+```sh
+python3 -m unittest discover -s tests -v
+# Linux 上运行实际应用的备份恢复检查，全部数据位于新建临时目录。
+sh scripts/smoke_test.sh "$PWD/dist/cli-stage/app/bin/duplicity"
+```
+
+- 官方 macOS arm64 fnpack 1.3.4 已构建 x86-64 本地调试 FPK，并回读校验应用内容与元数据。
+- 已在本机临时 ARM64 Linux VM 中通过 Rosetta 执行实际 x86-64 包内容。VM 无网络、项目只读，以 UID 1000 运行；环境没有系统 Python 或 GnuPG。已通过版本、全量/增量、删除同步、中文文件名、符号链接、独立缓存恢复、逐文件比较和 GPG 对称加密恢复检查。
+- 首轮运行未安装 rclone，duplicity 本体正常；选用 rclone 后端得到安装提示。
+- 第二轮仅在临时 VM 中另行安装官方 rclone 1.68.2 ARM64 测试工具；通过 `rclone://` 的备份和恢复，FPK 的内容与依赖声明均不包含 rclone。
+- `.github/workflows/cli-fpk.yml` 包含 Linux amd64 单元测试、锁定下载、两个只读/无网络/非 root 容器中的运行检查，以及官方 fnpack 构建回读。第二个容器单独安装测试用 rclone，它不进入 FPK。工作流不上传未签名包。仓库当前尚未推送，GitHub Actions 尚未运行。
+- 尚未在真实 fnOS 设备验证安装、全局命令链接、升级/卸载及签名包。Linux VM 测试不能替代这些验收。
+
+## 许可证与来源
+
+本仓库自行编写的打包脚本、测试和文档采用 [MIT License](LICENSE)。duplicity 及其自带 librsync、Python、GnuPG 和其他组件保持各自上游许可证，详见 FPK 中 `third-party/`、`licenses/`、`runtime/usr/share/doc/` 以及 Python wheel 的 `.dist-info/licenses/`。
+
+FPK 的 `third-party/upstream.json` 保留完整锁定清单、源代码链接和版本记录。仓库没有修改 duplicity 源码。公开分发二进制包前，需要为实际打包的各组件准备符合其许可证要求的对应源码和构建材料；当前产物为未签名本地调试包。

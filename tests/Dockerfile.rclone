@@ -1,0 +1,5 @@
+# This image is test infrastructure only; none of it enters the FPK.
+FROM debian:bookworm-slim
+RUN apt-get update \
+    && apt-get install --yes --no-install-recommends rclone \
+    && rm -rf /var/lib/apt/lists/*

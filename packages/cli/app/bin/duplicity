@@ -1,0 +1,16 @@
+#!/bin/sh
+set -eu
+SELF=$(readlink -f -- "$0")
+APP_ROOT=$(CDPATH= cd -P -- "$(dirname -- "$SELF")/.." && pwd)
+export PATH="$APP_ROOT/libexec:${PATH:-/usr/bin:/bin}"
+export PYTHONHOME="$APP_ROOT/runtime/usr"
+export PYTHONPATH="$APP_ROOT/runtime/usr/lib/python3/dist-packages"
+export PYTHONNOUSERSITE=1
+export PYTHONDONTWRITEBYTECODE=1
+export SSL_CERT_FILE="${SSL_CERT_FILE:-$APP_ROOT/runtime/ca-bundle.crt}"
+export REQUESTS_CA_BUNDLE="${REQUESTS_CA_BUNDLE:-$SSL_CERT_FILE}"
+# Keep private shared libraries out of external commands such as rclone.
+unset LD_LIBRARY_PATH LD_PRELOAD PYTHONSTARTUP PYTHONUSERBASE
+exec "$APP_ROOT/runtime/lib/x86_64-linux-gnu/ld-linux-x86-64.so.2" \
+    --library-path "$APP_ROOT/runtime/lib/x86_64-linux-gnu:$APP_ROOT/runtime/usr/lib/x86_64-linux-gnu" \
+    "$APP_ROOT/runtime/usr/bin/python3.11" -P -s -m duplicity "$@"

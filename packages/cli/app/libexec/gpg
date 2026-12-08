@@ -1,0 +1,8 @@
+#!/bin/sh
+set -eu
+SELF=$(readlink -f -- "$0")
+APP_ROOT=$(CDPATH= cd -P -- "$(dirname -- "$SELF")/.." && pwd)
+unset LD_LIBRARY_PATH LD_PRELOAD
+exec "$APP_ROOT/runtime/lib/x86_64-linux-gnu/ld-linux-x86-64.so.2" \
+    --library-path "$APP_ROOT/runtime/lib/x86_64-linux-gnu:$APP_ROOT/runtime/usr/lib/x86_64-linux-gnu" \
+    "$APP_ROOT/runtime/usr/bin/gpg" --agent-program "$APP_ROOT/libexec/gpg-agent" "$@"
