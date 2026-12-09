@@ -1,6 +1,6 @@
 # Duplicity（飞牛 fnOS 命令行包）
 
-面向 x86-64 飞牛 fnOS 的第三方原生 FPK，提供 `duplicity` 命令，无网页界面和后台服务。应用版本为 **0.1.1**，打包的上游版本为 **duplicity 3.2.2**。
+面向 x86-64 飞牛 fnOS 的第三方原生 FPK，提供 `duplicity` 命令，无网页界面和后台服务。正式应用版本为 **0.1.0**，打包的上游版本为 **duplicity 3.2.2**。
 
 效仿 [fnos-pbs-client-cli](https://github.com/Timandes/fnos-pbs-client-cli) 的 CLI 应用结构。duplicity 需要 Python 与本地库，因此本包将 CPython 3.11、GnuPG、运行库和常用后端的 Python 依赖放入应用私有目录。安装无需联网，不执行 APT、pip 或 DEB 维护脚本，不更改系统 Python、用户配置或系统 PATH。
 
@@ -99,9 +99,17 @@ python3 -m scripts.build_cli pack \
 
 向 `main` 推送或在 Actions 中手动运行 [Build signed FPK](https://github.com/Timandes/fnos-duplicity/actions/workflows/sign-fpk.yml) 后，工作流先验证运行环境，再签名、回读 FPK 并上传 `cn.timandes.fnos.duplicity-signed-运行编号-尝试次数`。Summary 中提供下载链接，Artifact 保留 30 天。
 
-签名使用 `fpk-release` 环境中的 `FNPACK_CERT_B64` 和 `FNPACK_KEY_B64`，分别保存官方证书及匹配私钥的完整 Base64 文件内容。该环境仅允许 `main` 分支。新仓库需要单独配置：GitHub 不允许从参考仓库导出已有机密。不要在聊天、代码或日志中粘贴私钥。签名输入和原始签名日志仅保存在短期临时目录，结束后清理，不上传。
+签名使用 `fpk-release` 环境中的 `FNPACK_CERT_B64` 和 `FNPACK_KEY_B64`，分别保存官方证书及匹配私钥的完整 Base64 文件内容。该环境允许 `main` 分支和 `v*` 标签。新仓库需要单独配置：GitHub 不允许从参考仓库导出已有机密。不要在聊天、代码或日志中粘贴私钥。签名输入和原始签名日志仅保存在短期临时目录，结束后清理，不上传。
 
-常规 `CLI FPK` 工作流继续运行单元测试、两个隔离 Linux 容器中的备份恢复和未签名组包检查，不使用签名机密，也不上传未签名包。签名工作流仅提供安装测试用 Artifact；当前不自动发布 GitHub Release。
+常规 `CLI FPK` 工作流的 verify 阶段运行单元测试、两个隔离 Linux 容器中的备份恢复和未签名组包检查，不使用签名机密，也不上传未签名包。独立的 `Build signed FPK` 继续提供安装测试用 Artifact。
+
+### 正式发布
+
+从最新 `origin/main` 创建 `release/vx.y`，更新 `packages/cli/manifest`、README、`CHANGELOG.md` 和 `docs/release/` 中的提交资料。发布分支 CI 通过后合并到 `main`，在通过检查的提交创建并推送附注 tag（例如 `v0.1.0`），再基于该 tag 创建正式 GitHub Release。
+
+`CLI FPK` 接收 `release: published` 事件，先严格核对 tag 为 `v` 加 manifest 的稳定版本，再执行完整 verify。publish 依赖 verify 成功，固定检出同一事件提交，通过官方 fnpack 签名并回读，然后校验 SHA-256、上传 `.fpk` 与 `.fpk.sha256` 到已有 Release。仅 publish 拥有 `contents: write`；上传不覆盖已有附件。创建 Release 后需等待该工作流通过、附件出现，才能使用下载链接。
+
+飞牛“创建应用”填写：注册包名 **`cn.timandes.fnos.duplicity`**，应用名称 **`Duplicity`**。完整发布资料见 [0.1.0 提交说明](docs/release/0.1.0.md)，正式下载见 [v0.1.0 Release](https://github.com/Timandes/fnos-duplicity/releases/tag/v0.1.0)。
 
 ## 验证与当前状态
 
