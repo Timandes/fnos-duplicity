@@ -204,6 +204,37 @@ def finalize_runtime(runtime):
                 path.resolve().relative_to(runtime.resolve())
             except ValueError:
                 raise BuildError(f"runtime symlink escapes bundle: {path.relative_to(runtime)}")
+    materialize_runtime(runtime)
+
+
+def materialize_runtime(runtime):
+    """Deliver regular entries so fnOS need not recreate Debian link topology."""
+    boundary = runtime.resolve()
+
+    def copy_entry(source, destination, ancestors):
+        target = source.resolve(strict=True)
+        try:
+            target.relative_to(boundary)
+        except ValueError:
+            raise BuildError(f"runtime symlink escapes bundle: {source}")
+        if target.is_dir():
+            if target in ancestors:
+                raise BuildError(f"recursive runtime directory: {source}")
+            destination.mkdir()
+            for child in sorted(target.iterdir()):
+                copy_entry(child, destination / child.name, ancestors | {target})
+            destination.chmod(stat.S_IMODE(target.stat().st_mode))
+        elif target.is_file():
+            shutil.copyfile(target, destination)
+            destination.chmod(stat.S_IMODE(target.stat().st_mode))
+        else:
+            raise BuildError(f"unsupported runtime entry: {source}")
+
+    with tempfile.TemporaryDirectory(prefix=".runtime-copy-", dir=runtime.parent) as work:
+        copied = Path(work) / "runtime"
+        copy_entry(runtime, copied, set())
+        shutil.rmtree(runtime)
+        copied.rename(runtime)
 
 
 def stage(lock_path, inputs, destination):

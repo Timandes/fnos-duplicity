@@ -206,17 +206,27 @@ class BuildTests(unittest.TestCase):
     def test_runtime_finalization_resolves_debian_generated_file_links(self):
         from scripts.build_cli import finalize_runtime
         root = self.runtime_fixture()
+        (root / "usr/share/utc-alias").symlink_to("zoneinfo/Etc", target_is_directory=True)
         finalize_runtime(root)
         self.assertEqual((root / "usr/lib/ssl/cert.pem").read_bytes(), b"test CA\n")
         self.assertEqual((root / "usr/share/zoneinfo/localtime").read_bytes(), b"TZif-test")
         self.assertFalse((root / "etc/rmt").is_symlink())
         self.assertTrue(all(path.exists() for path in root.rglob("*") if path.is_symlink()))
+        self.assertFalse(any(path.is_symlink() for path in root.rglob("*")))
+        self.assertEqual((root / "usr/share/utc-alias/UTC").read_bytes(), b"TZif-test")
 
     def test_runtime_finalization_rejects_unexpected_dangling_links(self):
         from scripts.build_cli import BuildError, finalize_runtime
         root = self.runtime_fixture()
         (root / "etc/unexpected").symlink_to("missing-file")
         with self.assertRaisesRegex(BuildError, "dangling runtime symlink"):
+            finalize_runtime(root)
+
+    def test_runtime_finalization_rejects_recursive_directory_aliases(self):
+        from scripts.build_cli import BuildError, finalize_runtime
+        root = self.runtime_fixture()
+        (root / "etc/loop").symlink_to("../etc", target_is_directory=True)
+        with self.assertRaisesRegex(BuildError, "recursive runtime directory"):
             finalize_runtime(root)
 
 
