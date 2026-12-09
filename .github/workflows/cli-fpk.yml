@@ -25,14 +25,14 @@ jobs:
       - name: Run as non-root with no network, no host Python or GnuPG, and a read-only app
         run: |
           docker run --rm --network none --read-only --user 1000:1000 \
-            --tmpfs /tmp:rw,nosuid,mode=1777,size=256m \
+            --tmpfs /tmp:rw,nosuid,mode=1777,size=1g \
             --volume "$PWD:/work:ro" debian:bookworm-slim \
             /bin/sh /work/scripts/smoke_test.sh /work/dist/cli-stage/app/bin/duplicity
       - name: Check externally installed rclone separately
         run: |
           docker build --file tests/Dockerfile.rclone --tag duplicity-rclone-test .
           docker run --rm --network none --read-only --user 1000:1000 \
-            --tmpfs /tmp:rw,nosuid,mode=1777,size=256m \
+            --tmpfs /tmp:rw,nosuid,mode=1777,size=1g \
             --volume "$PWD:/work:ro" duplicity-rclone-test \
             /bin/sh /work/scripts/smoke_test.sh /work/dist/cli-stage/app/bin/duplicity
       - name: Download locked official fnpack

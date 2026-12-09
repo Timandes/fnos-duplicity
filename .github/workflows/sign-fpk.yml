@@ -40,7 +40,7 @@ jobs:
       - name: Verify offline runtime as non-root before signing
         run: |
           docker run --rm --network none --read-only --user 1000:1000 \
-            --tmpfs /tmp:rw,nosuid,mode=1777,size=256m \
+            --tmpfs /tmp:rw,nosuid,mode=1777,size=1g \
             --volume "$PWD:/work:ro" debian:bookworm-slim \
             /bin/sh /work/scripts/smoke_test.sh /work/dist/cli-stage/app/bin/duplicity
       - name: Sign and verify FPK
