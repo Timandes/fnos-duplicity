@@ -14,6 +14,7 @@ export LC_ALL=C.UTF-8
 mkdir -p "$GNUPGHOME" "$TMPDIR" "$WORK/source/sub directory" "$WORK/repository" "$WORK/encrypted"
 chmod 700 "$GNUPGHOME"
 trap 'rm -rf "$WORK"' EXIT
+cd "$WORK"  # Confine relative paths used by external backend commands as well.
 
 "$DUPLICITY" --version | tee "$WORK/version"
 grep -F 'duplicity 3.2.2' "$WORK/version"

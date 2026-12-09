@@ -56,7 +56,7 @@ duplicity /path/to/source rclone://myremote:/backups
 
 ## 构建
 
-构建脚本只使用 Python 标准库，兼容 Python 3.9 及以上版本。可在 macOS 或 Linux 组装同一个 Linux x86-64 应用目录；运行检查需要 Linux。打包工具使用[飞牛官方 fnpack 1.3.4](https://developer.fnnas.com/docs/cli/fnpack/)。
+构建脚本只使用 Python 标准库，兼容 Python 3.9 及以上版本。正式包使用 Linux CI 构建和验收；macOS 可作本地调试，但默认文件系统可能合并 Debian 中大小写不同的目录。安装内容逐项比对应使用原始签名 tar 路径。打包工具使用[飞牛官方 fnpack 1.3.4](https://developer.fnnas.com/docs/cli/fnpack/)。
 
 ```sh
 # 联网准备固定版本的原始输入，所有文件均校验 SHA-256。
@@ -117,8 +117,10 @@ sh scripts/smoke_test.sh "$PWD/dist/cli-stage/app/bin/duplicity"
 - 第二轮仅在临时 VM 中另行安装官方 rclone 1.68.2 ARM64 测试工具；通过 `rclone://` 的备份和恢复，FPK 的内容与依赖声明均不包含 rclone。
 - `.github/workflows/cli-fpk.yml` 包含 Linux amd64 单元测试、锁定下载、两个只读/无网络/非 root 容器中的运行检查，以及官方 fnpack 构建回读。第二个容器单独安装测试用 rclone，它不进入 FPK。工作流不上传未签名包。[首次完整通过的 GitHub Actions](https://github.com/Timandes/fnos-duplicity/actions/runs/48295885279) 已验证这些步骤；容器临时盘上限为 1 GiB，满足 duplicity 默认卷大小的预留检查。
 - 已在真实 fnOS 1.2.0800、x86-64 设备，以 UID 1000 对原始 FPK 解出的程序完成全量、增量、删除、中文/空格文件名、符号链接、独立缓存恢复、逐文件验证、GPG 对称加密恢复及现有外部 rclone 的备份恢复。测试使用独立临时目录与空 rclone 配置，没有修改真实备份或系统包。
-- [签名工作流](https://github.com/Timandes/fnos-duplicity/actions/runs/48303272990) 已成功，包含离线运行、签名、回读校验和 Artifact 上传；[对应常规 CI](https://github.com/Timandes/fnos-duplicity/actions/runs/48303273010) 同样通过。
-- **真实 fnOS 安装尚未通过。** fnOS 1.2.0800 的应用中心接受用户对实际“未知发布者”提示的确认后，返回“解压app.tgz失败”，未创建应用目录或全局命令。相同归档在同设备用标准 tar 解压成功。补齐 Debian 生成文件和将 runtime 链接物化的兼容修复均通过测试，但尚未解决该安装失败，继续定位需要安装器详细日志。当前不能把签名/运行测试成功等同于应用中心安装验收完成。
+- `0.1.1` 的 [签名工作流](https://github.com/Timandes/fnos-duplicity/actions/runs/48324209769) 已成功，包含离线运行、签名、回读校验和 Artifact 上传；[对应常规 CI](https://github.com/Timandes/fnos-duplicity/actions/runs/48324209765) 同样通过，单元测试共 16 项。
+- **真实 fnOS 安装与核心验收已通过。** fnOS 1.2.0800、x86-64 的应用中心已安装 `0.1.1`，系统建立 `duplicity` 命令链接。普通 UID 1000 通过安装后的全局命令完成全量/增量、删除同步、中文/空格文件名、符号链接、独立缓存恢复、数据比较、GPG 对称加密恢复及外部 rclone 本地后端验收。已安装的 7,658 个文件与链接按原始签名 tar 逐项比对，差异为 0。
+- 该固件手动安装仍显示“未知发布者”提示；本次经过用户明确同意完成安装。未进行应用商店上架、真实云端服务、升级/卸载或长期负载验收。
+- `0.1.0` 安装失败的详细日志指出 Perl 手册文件名含 `::`，被解包器路径校验拒绝；失败的同版本缓存还保留了旧链接。`0.1.1` 移除可选手册、保留有效链接与版权记录，并使用新版本缓存目录，安装通过。无需修改设备安装器、权限或校验设置。
 
 ## 许可证与来源
 
