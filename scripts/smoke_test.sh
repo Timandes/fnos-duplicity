@@ -8,6 +8,8 @@ WORK=$(mktemp -d /tmp/duplicity-smoke.XXXXXX)
 export HOME="$WORK/home"
 export GNUPGHOME="$HOME/.gnupg"
 export TMPDIR="$WORK/tmp"
+export RCLONE_CONFIG="$WORK/rclone.conf"
+touch "$RCLONE_CONFIG"
 export LC_ALL=C.UTF-8
 mkdir -p "$GNUPGHOME" "$TMPDIR" "$WORK/source/sub directory" "$WORK/repository" "$WORK/encrypted"
 chmod 700 "$GNUPGHOME"

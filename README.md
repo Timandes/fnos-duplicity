@@ -91,7 +91,15 @@ python3 -m scripts.build_cli pack \
   --key /private/path/developer.key --cert /private/path/developer.crt
 ```
 
-成功后得到 `.fpk` 和 `.fpk.sha256`。脚本回读包内文件、权限、链接、配置及 manifest 校验值；签名模式还检查官方签名记录存在。此结构检查不替代密码学验签和 fnOS 的安装校验。当前未配置或验证签名证书，也没有发布流程。
+成功后得到 `.fpk` 和 `.fpk.sha256`。脚本回读包内文件、权限、链接、配置及 manifest 校验值；签名模式还检查官方签名记录存在。此结构检查不替代密码学验签和 fnOS 的安装校验。
+
+### GitHub Actions 下载签名包
+
+向 `main` 推送或在 Actions 中手动运行 [Build signed FPK](https://github.com/Timandes/fnos-duplicity/actions/workflows/sign-fpk.yml) 后，工作流先验证运行环境，再签名、回读 FPK 并上传 `cn.timandes.fnos.duplicity-signed-运行编号-尝试次数`。Summary 中提供下载链接，Artifact 保留 30 天。
+
+签名使用 `fpk-release` 环境中的 `FNPACK_CERT_B64` 和 `FNPACK_KEY_B64`，分别保存官方证书及匹配私钥的完整 Base64 文件内容。该环境仅允许 `main` 分支。新仓库需要单独配置：GitHub 不允许从参考仓库导出已有机密。不要在聊天、代码或日志中粘贴私钥。签名输入和原始签名日志仅保存在短期临时目录，结束后清理，不上传。
+
+常规 `CLI FPK` 工作流继续运行单元测试、两个隔离 Linux 容器中的备份恢复和未签名组包检查，不使用签名机密，也不上传未签名包。签名工作流仅提供安装测试用 Artifact；当前不自动发布 GitHub Release。
 
 ## 验证与当前状态
 
