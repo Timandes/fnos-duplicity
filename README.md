@@ -134,4 +134,4 @@ sh scripts/smoke_test.sh "$PWD/dist/cli-stage/app/bin/duplicity"
 
 本仓库自行编写的打包脚本、测试和文档采用 [MIT License](LICENSE)。duplicity 及其自带 librsync、Python、GnuPG 和其他组件保持各自上游许可证，详见 FPK 中 `third-party/`、`licenses/`、`runtime/usr/share/doc/` 以及 Python wheel 的 `.dist-info/licenses/`。
 
-FPK 的 `third-party/upstream.json` 保留完整锁定清单、源代码链接和版本记录。仓库没有修改 duplicity 源码。公开分发二进制包前，需要为实际打包的各组件准备符合其许可证要求的对应源码和构建材料；当前产物为未签名本地调试包。
+FPK 的 `third-party/upstream.json` 保留完整锁定清单、源代码链接和版本记录。仓库没有修改 duplicity 源码。公开分发二进制包前，需要为实际打包的各组件准备符合其许可证要求的对应源码和构建材料。正式签名附件由 Release 工作流生成，本机 `--nosign` 输出仅用于调试。
