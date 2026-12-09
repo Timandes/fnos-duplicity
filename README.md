@@ -80,6 +80,8 @@ python3 -m scripts.build_cli verify \
 
 离线组装只解出 DEB 的数据归档，不执行其控制脚本。绝对符号链接会改成指向私有运行环境的相对链接。程序通过包内 ELF 加载器及 `--library-path` 加载其依赖，不向外部 rclone 等命令传递私有 `LD_LIBRARY_PATH`。Python 禁用当前目录模块搜索和用户 site-packages。`HOME`、`GNUPGHOME` 保持调用者设置；Python SSL/requests 默认使用随包 CA，可用 `SSL_CERT_FILE`/`REQUESTS_CA_BUNDLE` 指定。S3/botocore 有独立的 CA 选择机制，需要自定义时使用 `AWS_CA_BUNDLE`。
 
+组装时还会生成私有 CA 汇总文件和 zoneinfo 所需的 UTC 数据文件，移除未使用的远程磁带辅助链接，并拒绝其他悬空或越界链接；这些步骤补齐 Debian 数据包中由安装阶段生成的文件，不运行上游维护脚本。
+
 ### 签名
 
 取得飞牛官方开发者证书及匹配私钥后，在本机通过明确路径签名：

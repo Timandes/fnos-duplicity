@@ -192,6 +192,33 @@ class BuildTests(unittest.TestCase):
         with self.assertRaisesRegex(BuildError, "choose --nosign"):
             pack(self.work, self.work / "out", self.work / "unused-tool")
 
+    def runtime_fixture(self):
+        root = self.work / "runtime"
+        for name in ("usr/share/ca-certificates", "usr/share/zoneinfo/Etc", "usr/lib/ssl", "etc"):
+            (root / name).mkdir(parents=True, exist_ok=True)
+        (root / "usr/share/ca-certificates/test.crt").write_bytes(b"test CA\n")
+        (root / "usr/share/zoneinfo/Etc/UTC").write_bytes(b"TZif-test")
+        (root / "usr/lib/ssl/cert.pem").symlink_to("../../../etc/ssl/certs/ca-certificates.crt")
+        (root / "usr/share/zoneinfo/localtime").symlink_to("../../../etc/localtime")
+        (root / "etc/rmt").symlink_to("../usr/sbin/rmt")
+        return root
+
+    def test_runtime_finalization_resolves_debian_generated_file_links(self):
+        from scripts.build_cli import finalize_runtime
+        root = self.runtime_fixture()
+        finalize_runtime(root)
+        self.assertEqual((root / "usr/lib/ssl/cert.pem").read_bytes(), b"test CA\n")
+        self.assertEqual((root / "usr/share/zoneinfo/localtime").read_bytes(), b"TZif-test")
+        self.assertFalse((root / "etc/rmt").is_symlink())
+        self.assertTrue(all(path.exists() for path in root.rglob("*") if path.is_symlink()))
+
+    def test_runtime_finalization_rejects_unexpected_dangling_links(self):
+        from scripts.build_cli import BuildError, finalize_runtime
+        root = self.runtime_fixture()
+        (root / "etc/unexpected").symlink_to("missing-file")
+        with self.assertRaisesRegex(BuildError, "dangling runtime symlink"):
+            finalize_runtime(root)
+
 
 if __name__ == "__main__":
     unittest.main()
