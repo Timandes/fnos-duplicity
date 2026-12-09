@@ -1,6 +1,6 @@
 # Duplicity（飞牛 fnOS 命令行包）
 
-面向 x86-64 飞牛 fnOS 的第三方原生 FPK，提供 `duplicity` 命令，无网页界面和后台服务。应用版本为 **0.1.0**，打包的上游版本为 **duplicity 3.2.2**。
+面向 x86-64 飞牛 fnOS 的第三方原生 FPK，提供 `duplicity` 命令，无网页界面和后台服务。应用版本为 **0.1.1**，打包的上游版本为 **duplicity 3.2.2**。
 
 效仿 [fnos-pbs-client-cli](https://github.com/Timandes/fnos-pbs-client-cli) 的 CLI 应用结构。duplicity 需要 Python 与本地库，因此本包将 CPython 3.11、GnuPG、运行库和常用后端的 Python 依赖放入应用私有目录。安装无需联网，不执行 APT、pip 或 DEB 维护脚本，不更改系统 Python、用户配置或系统 PATH。
 
@@ -80,7 +80,7 @@ python3 -m scripts.build_cli verify \
 
 离线组装只解出 DEB 的数据归档，不执行其控制脚本。绝对符号链接会改成指向私有运行环境的相对链接。程序通过包内 ELF 加载器及 `--library-path` 加载其依赖，不向外部 rclone 等命令传递私有 `LD_LIBRARY_PATH`。Python 禁用当前目录模块搜索和用户 site-packages。`HOME`、`GNUPGHOME` 保持调用者设置；Python SSL/requests 默认使用随包 CA，可用 `SSL_CERT_FILE`/`REQUESTS_CA_BUNDLE` 指定。S3/botocore 有独立的 CA 选择机制，需要自定义时使用 `AWS_CA_BUNDLE`。
 
-组装时还会生成私有 CA 汇总文件和 zoneinfo 所需的 UTC 数据文件，移除未使用的远程磁带辅助链接，并拒绝其他悬空、越界或递归链接。最终将私有运行环境中的链接转换为内容和权限相同的普通文件或目录，减少对 fnOS 解包器链接处理的依赖；不运行上游维护脚本。
+组装时还会生成私有 CA 汇总文件和 zoneinfo 所需的 UTC 数据文件，移除未使用的远程磁带辅助链接，并拒绝其他悬空或越界链接。运行环境不包含 Debian 的 `usr/share/man`，其中 Perl 文件名的 `::` 会被 fnOS 解包器拒绝；版权与许可证记录仍完整保留在 `usr/share/doc/`。组装和 FPK 回读都会拒绝包含冒号的其他路径，不运行上游维护脚本。
 
 ### 签名
 

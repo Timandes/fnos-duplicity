@@ -174,6 +174,9 @@ class BuildTests(unittest.TestCase):
             verify_fpk(create_fpk(True), stage)
         with self.assertRaisesRegex(BuildError, "signature record"):
             verify_fpk(create_fpk(), stage, signed=True)
+        (stage / "app/unsupported:name").write_text("matches staging but cannot install")
+        with self.assertRaisesRegex(BuildError, "fnOS-incompatible package path"):
+            verify_fpk(create_fpk(), stage)
 
     def test_failed_pack_does_not_leave_an_unverified_fpk(self):
         from scripts.build_cli import BuildError, pack
@@ -212,7 +215,6 @@ class BuildTests(unittest.TestCase):
         self.assertEqual((root / "usr/share/zoneinfo/localtime").read_bytes(), b"TZif-test")
         self.assertFalse((root / "etc/rmt").is_symlink())
         self.assertTrue(all(path.exists() for path in root.rglob("*") if path.is_symlink()))
-        self.assertFalse(any(path.is_symlink() for path in root.rglob("*")))
         self.assertEqual((root / "usr/share/utc-alias/UTC").read_bytes(), b"TZif-test")
 
     def test_runtime_finalization_rejects_unexpected_dangling_links(self):
@@ -222,11 +224,24 @@ class BuildTests(unittest.TestCase):
         with self.assertRaisesRegex(BuildError, "dangling runtime symlink"):
             finalize_runtime(root)
 
-    def test_runtime_finalization_rejects_recursive_directory_aliases(self):
+    def test_runtime_omits_incompatible_manual_pages_and_preserves_notices(self):
+        from scripts.build_cli import finalize_runtime
+        root = self.runtime_fixture()
+        manual = root / "usr/share/man/man3/File::Find::Rule.3pm.gz"
+        manual.parent.mkdir(parents=True)
+        manual.write_bytes(b"optional manual")
+        notice = root / "usr/share/doc/example/copyright"
+        notice.parent.mkdir(parents=True)
+        notice.write_bytes(b"upstream copyright notice")
+        finalize_runtime(root)
+        self.assertFalse((root / "usr/share/man").exists())
+        self.assertEqual(notice.read_bytes(), b"upstream copyright notice")
+
+    def test_runtime_rejects_incompatible_names_outside_optional_manuals(self):
         from scripts.build_cli import BuildError, finalize_runtime
         root = self.runtime_fixture()
-        (root / "etc/loop").symlink_to("../etc", target_is_directory=True)
-        with self.assertRaisesRegex(BuildError, "recursive runtime directory"):
+        (root / "etc/unsafe:name").write_bytes(b"not safe for fnOS installer")
+        with self.assertRaisesRegex(BuildError, "fnOS-incompatible package path"):
             finalize_runtime(root)
 
 

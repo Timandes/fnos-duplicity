@@ -1,5 +1,5 @@
 appname=cn.timandes.fnos.duplicity
-version=0.1.0
+version=0.1.1
 display_name=Duplicity
 desc=独立离线命令行备份工具，包含 Python 与加密运行环境；rclone 后端需用户自行安装 rclone。
 maintainer=Timandes
