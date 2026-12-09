@@ -117,8 +117,8 @@ sh scripts/smoke_test.sh "$PWD/dist/cli-stage/app/bin/duplicity"
 - 第二轮仅在临时 VM 中另行安装官方 rclone 1.68.2 ARM64 测试工具；通过 `rclone://` 的备份和恢复，FPK 的内容与依赖声明均不包含 rclone。
 - `.github/workflows/cli-fpk.yml` 包含 Linux amd64 单元测试、锁定下载、两个只读/无网络/非 root 容器中的运行检查，以及官方 fnpack 构建回读。第二个容器单独安装测试用 rclone，它不进入 FPK。工作流不上传未签名包。[首次完整通过的 GitHub Actions](https://github.com/Timandes/fnos-duplicity/actions/runs/48295885279) 已验证这些步骤；容器临时盘上限为 1 GiB，满足 duplicity 默认卷大小的预留检查。
 - 已在真实 fnOS 1.2.0800、x86-64 设备，以 UID 1000 对原始 FPK 解出的程序完成全量、增量、删除、中文/空格文件名、符号链接、独立缓存恢复、逐文件验证、GPG 对称加密恢复及现有外部 rclone 的备份恢复。测试使用独立临时目录与空 rclone 配置，没有修改真实备份或系统包。
-- [签名工作流](https://github.com/Timandes/fnos-duplicity/actions/runs/48295885273) 已通过输入校验和离线运行检查，当前因新仓库尚未配置签名机密而按预期停止，没有上传产物。
-- 尚未在真实 fnOS 设备验证应用中心安装、全局命令链接、升级/卸载及签名包。解包后的原生运行测试不能替代这些验收。
+- [签名工作流](https://github.com/Timandes/fnos-duplicity/actions/runs/48303272990) 已成功，包含离线运行、签名、回读校验和 Artifact 上传；[对应常规 CI](https://github.com/Timandes/fnos-duplicity/actions/runs/48303273010) 同样通过。
+- **真实 fnOS 安装尚未通过。** fnOS 1.2.0800 的应用中心接受用户对实际“未知发布者”提示的确认后，返回“解压app.tgz失败”，未创建应用目录或全局命令。相同归档在同设备用标准 tar 解压成功。补齐 Debian 生成文件和将 runtime 链接物化的兼容修复均通过测试，但尚未解决该安装失败，继续定位需要安装器详细日志。当前不能把签名/运行测试成功等同于应用中心安装验收完成。
 
 ## 许可证与来源
 

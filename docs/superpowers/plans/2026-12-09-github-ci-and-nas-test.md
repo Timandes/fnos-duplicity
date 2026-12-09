@@ -12,3 +12,9 @@ User explicitly requested repository creation, push, CI following fnos-pbs-clien
 - [x] Document actual results and remaining user-dependent signing/install steps; retain the private device name/address only in LLMKB, not public repository docs. Signing run 48295885273 reached the explicit missing-secret guard after passing runtime validation; browser login and normal installation permission remain user-dependent.
 
 No changes to existing backup tasks, repositories, permissions or system package configuration. No signing key contents in code, logs or chat. rclone stays external and optional.
+
+## Installation compatibility follow-up
+
+- Native fnpack signing succeeded after the user corrected Base64 inputs. User explicitly accepted the observed Duplicity warning. First normal installation failed before application creation.
+- Fixed three dangling Debian-generated links and added regression coverage; both native CI jobs passed, but the next actual installer returned `解压app.tgz失败`. The same archive extracts successfully with GNU tar on the same device.
+- Materialize all private runtime symlinks into equivalent regular files/directories, preserving file content and permissions; reject external targets and recursive directories. Fifteen tests and independent complete-tree comparison pass. Next native installation is the acceptance gate, not assumed complete.
