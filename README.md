@@ -113,8 +113,10 @@ sh scripts/smoke_test.sh "$PWD/dist/cli-stage/app/bin/duplicity"
 - 已在本机临时 ARM64 Linux VM 中通过 Rosetta 执行实际 x86-64 包内容。VM 无网络、项目只读，以 UID 1000 运行；环境没有系统 Python 或 GnuPG。已通过版本、全量/增量、删除同步、中文文件名、符号链接、独立缓存恢复、逐文件比较和 GPG 对称加密恢复检查。
 - 首轮运行未安装 rclone，duplicity 本体正常；选用 rclone 后端得到安装提示。
 - 第二轮仅在临时 VM 中另行安装官方 rclone 1.68.2 ARM64 测试工具；通过 `rclone://` 的备份和恢复，FPK 的内容与依赖声明均不包含 rclone。
-- `.github/workflows/cli-fpk.yml` 包含 Linux amd64 单元测试、锁定下载、两个只读/无网络/非 root 容器中的运行检查，以及官方 fnpack 构建回读。第二个容器单独安装测试用 rclone，它不进入 FPK。工作流不上传未签名包。仓库当前尚未推送，GitHub Actions 尚未运行。
-- 尚未在真实 fnOS 设备验证安装、全局命令链接、升级/卸载及签名包。Linux VM 测试不能替代这些验收。
+- `.github/workflows/cli-fpk.yml` 包含 Linux amd64 单元测试、锁定下载、两个只读/无网络/非 root 容器中的运行检查，以及官方 fnpack 构建回读。第二个容器单独安装测试用 rclone，它不进入 FPK。工作流不上传未签名包。[首次完整通过的 GitHub Actions](https://github.com/Timandes/fnos-duplicity/actions/runs/48295885279) 已验证这些步骤；容器临时盘上限为 1 GiB，满足 duplicity 默认卷大小的预留检查。
+- 已在真实 fnOS 1.2.0800、x86-64 设备，以 UID 1000 对原始 FPK 解出的程序完成全量、增量、删除、中文/空格文件名、符号链接、独立缓存恢复、逐文件验证、GPG 对称加密恢复及现有外部 rclone 的备份恢复。测试使用独立临时目录与空 rclone 配置，没有修改真实备份或系统包。
+- [签名工作流](https://github.com/Timandes/fnos-duplicity/actions/runs/48295885273) 已通过输入校验和离线运行检查，当前因新仓库尚未配置签名机密而按预期停止，没有上传产物。
+- 尚未在真实 fnOS 设备验证应用中心安装、全局命令链接、升级/卸载及签名包。解包后的原生运行测试不能替代这些验收。
 
 ## 许可证与来源
 
